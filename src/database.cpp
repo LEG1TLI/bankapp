@@ -13,6 +13,17 @@ namespace bank
         load_managers_from_file();
     }
 
+    bool Database::manager_exists(const std::string& username) const
+    {
+        return managers_.find(username) != managers_.end();
+    }
+
+    bool Database::validate_mngr_password(const std::string& username, const std::string& password) const
+    {
+        auto it = managers_.find(username);
+        return it != managers_.end() && it->second == password;
+    }
+
     bool Database::user_exists(const std::string& username) const
     {
         return users_.find(username) != users_.end();
@@ -65,23 +76,17 @@ namespace bank
     bool Database::transfer_funds(const std::string& from_user,
     const std::string& to_user, double amount, bool race_window_enabled)
     {
-    (void) race_window_enabled;
-    if (amount <= 0)
-    {
-        return false;
-    }
+        if (amount <= 0) return false;
 
-    auto from_it = users_.find(from_user);
-    auto to_it = users_.find(to_user);
-    if (from_it == users_.end() || to_it == users_.end())
-    {
-        return false;
-    }
+        auto from_it = users_.find(from_user);
+        auto to_it = users_.find(to_user);
+        if (from_it == users_.end() || to_it == users_.end()) return false;
+    
+    if (from_it->second.second < amount) return false;
 
-    if (from_it->second.second < amount)
-    {
-        return false;
-    }
+    //gap between balance check and transfer
+    if (race_window_enabled)
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
     from_it->second.second -= amount;
     to_it->second.second += amount;
@@ -143,6 +148,7 @@ namespace bank
 
     bool Database::save_users_to_file() const
     {
+        std::lock_guard<std::mutex> lock(file_mu_);
         std::ofstream user_file(user_file_);
         if (!user_file)
         {
