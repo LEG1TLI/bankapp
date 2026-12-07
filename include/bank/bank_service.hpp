@@ -1,6 +1,7 @@
 #pragma once 
 
 #include <string>
+#include <mutex>
 #include "bank/security_config.hpp"
 
 namespace bank
@@ -37,6 +38,8 @@ namespace bank
             const SecurityConfig& config() const;
 
         private:
+            std::unique_lock<std::mutex> guard();
+            std::mutex mu_;
             Database& database_;
             SecurityConfig cfg_;
     };
