@@ -4,6 +4,7 @@
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <mutex>
 
 namespace bank
 {
@@ -41,5 +42,6 @@ namespace bank
 
         std::unordered_map<std::string, std::pair<std::string, double>> users_;
         std::unordered_map<std::string, std::string> managers_;
+        mutable std::mutex file_mu_;
     };
 }
