@@ -20,7 +20,7 @@ namespace bank
 
             case VulnProfile::Medium:
                 cfg.idor_enabled = true;
-                cfg.weak_sessions = false;
+                cfg.weak_sessions = true;
                 cfg.race_window_enabled = true;
                 cfg.unsafe_input_parsing = true;
                 cfg.weak_passwords = true;
