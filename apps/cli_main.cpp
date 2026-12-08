@@ -110,6 +110,7 @@ int main(int argc, char** argv)
                 std::cout << "Invalid choice. Please try again.\n";
                 break;
             }
+        }
     }
     return 0;
 }
