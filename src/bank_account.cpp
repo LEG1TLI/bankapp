@@ -21,6 +21,18 @@ namespace bank
         return true;
     }
 
+    bool BankAccount::deposit(double amount)
+    {
+        if (!open_ || amount <= 0.0)
+        {
+            return false;
+        }
+        balance_ += amount;
+        transactions_.push_back(Transaction{"Deposit", amount});
+        sync_balance_to_store();
+        return true;
+    }
+
     bool BankAccount::close()
     {
         if (!open_) 
