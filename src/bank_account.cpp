@@ -15,8 +15,8 @@ namespace bank
         {
             return false;
         }
-        balance_ += amount;
-        transactions_.push_back(Transaction{"Deposit", amount});
+        balance_ -= amount;
+        transactions_.push_back(Transaction{"Withdraw", amount});
         sync_balance_to_store();
         return true;
     }
