@@ -39,7 +39,7 @@ namespace bank
 
         private:
             std::unique_lock<std::mutex> guard();
-            std::mutex mu_;
+            std::mutex
             Database& database_;
             SecurityConfig cfg_;
     };
