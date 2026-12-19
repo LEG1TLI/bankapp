@@ -71,36 +71,18 @@ namespace bank
 {
     Database::Database(const SecurityConfig& cfg, const std::string& path) : cfg_(cfg)
     {
-        std::string file = path;
-        if (file.empty())
-        {
-            const char* env = std::getenv("BANK_DB");
-            file = env ? env : std::string("data/bank_") + profile_name(cfg.profile) + ".db";
-        }
+        const char* sql_dir = std::getenv("BANK_SWL_DIR");
+        const std::string schema = read_file(std::string(sql_dir ? sql_dir : "db") + "/schema.sql");
 
-        const auto parent = std::filesystem::path(file).parent_path();
-        if (!parent.empty()) std::filesystem::create_directories(parent);
-
-        if (sqlite3_open(file.c_str(), &db_) != SQLITE_OK)
+        char* err = nullptr;
+        if (sqlite3_exec(db_, schema.c_str(), nullptr, nullptr, &err) != SQLITE_OK)
         {
+            const std::string msg = err ? err : "unknown error";
+            sqlite3_free(err);
             sqlite3_close(db_);
-            throw std::runtime_error("cannot opend database: " + file);
+            throw std::runtime_error("cannot execute schema: " + msg);
         }
-
-        sqlite3_exec(
-            db_,
-            "CREATE TABLE IF NOT EXISTS users ("
-            "username TEXT PRIMARY KEY,"
-            "password_hash TEXT NOT NULL,"
-            "salt TEXT NOT NULL DEFAULT '',"
-            "balance REAL NOT NULL DEFAULT 0,"
-            "role TEXT NOT NULL DEFAULT 'user'"
-            ");",
-            nullptr,
-            nullptr,
-            nullptr
-        );
-
+        
         seed();
         sqlite3_set_authorizer(db_, authorizer, nullptr);
     }
