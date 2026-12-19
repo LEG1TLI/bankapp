@@ -9,8 +9,8 @@ namespace bank
     };
     enum class PasswordStorage {
         Plaintext,
-        Hashed,
-        SaltedHash
+        Md5,
+        Pbkdf2
     };
 
     struct SecurityConfig
