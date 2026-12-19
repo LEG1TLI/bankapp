@@ -52,7 +52,20 @@ namespace
     {
         return (action == SQLITE_ATTACH || action == SQLITE_PRAGMA) ? SQLITE_DENY : SQLITE_OK;
     }
+
+    std::string read_file(const std::string& path)
+    {
+        std::fstream f(path, std::ios::binary);
+        if (!f)
+        {
+            throw std::runtime_error("cannot read " + path);
+        }
+        std::ostringstream ss;
+        ss << f.rdbuf();
+        return ss.str();
+    }
 }
+
 
 namespace bank
 {
