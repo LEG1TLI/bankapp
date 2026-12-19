@@ -30,7 +30,7 @@ namespace bank
                 cfg.debug_endpoints = false;
                 cfg.path_traversal = true;
                 cfg.sql_injection = true;
-                cfg.password_storage = PasswordStorage::Hashed;
+                cfg.password_storage = PasswordStorage::Md5;
                 break;
 
             case VulnProfile::Hard:
@@ -42,7 +42,7 @@ namespace bank
                 cfg.debug_endpoints = false;
                 cfg.path_traversal = false;
                 cfg.sql_injection = false;
-                cfg.password_storage = PasswordStorage::SaltedHash;
+                cfg.password_storage = PasswordStorage::Pbkdf2;
                 break;
         }
 
