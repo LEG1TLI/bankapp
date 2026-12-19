@@ -1,18 +1,21 @@
 #pragma once
 
-#include <ostream>
-#include <string>
-#include <unordered_map>
-#include <utility>
 #include <mutex>
+#include <string>
+#include <ostream>
+#include "bank/security_config.hpp"
+
+struct sqlite3;
 
 namespace bank
 {
     class Database
     {
         public:
-        Database(const std::string& user_file = "data/users.txt",
-            const std::string& manager_file = "data/managers.txt");
+        explicit Database(const SecurityConfig& cfg, const std::string& path = "");
+        ~Database();
+        Database(const Database&) = delete;
+        Database& operator=(const Database&) = delete;
 
         bool user_exists(const std::string& username) const;
         bool manager_exists(const std::string& username) const;
@@ -27,21 +30,18 @@ namespace bank
         bool set_balance(const std::string& username, double new_balance);
 
         bool transfer_funds(const std::string& from_user,
-            const std::string& to_user, double amount, 
+            const std::string& to_user, double amount,
             bool race_window_enabled);
 
-        void dump_usrs(std::ostream& os)  const;
-
-        bool load_users_from_file();
-        bool load_managers_from_file();
-        bool save_users_to_file() const;
+        void dump_usrs(std::ostream& os) const;
 
         private:
-        std::string user_file_;
-        std::string manager_file_;
+        bool check_password(const std::string& username, const std::string& password, const char* role) const;
+        bool insert_user(const std::string& username, const std::string& password, const char* role, double balance);
+        void seed();
 
-        std::unordered_map<std::string, std::pair<std::string, double>> users_;
-        std::unordered_map<std::string, std::string> managers_;
-        mutable std::mutex file_mu_;
+        sqlite3* db_ = nullptr;
+        SecurityConfig cfg_;
+        mutable std::mutex mu_;
     };
 }
