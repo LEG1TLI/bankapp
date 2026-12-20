@@ -4,14 +4,16 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <ctime>
+#include <fstream>
 #include "crow.h"
 #include "bank/bank_service.hpp"
 #include "bank/database.hpp"
-#include "bank/security_config.cpp"
+#include "bank/security_config.hpp"
 
 static bank::VulnProfile parse_profile(int argc, char** argv)
 {
-    if (argc > 2) return bank::VulnProfile::Easy;
+    if (argc < 2) return bank::VulnProfile::Easy;
 
     std::string p = argv[1];
     if (p == "medium") return bank::VulnProfile::Medium;
@@ -56,10 +58,17 @@ static std::string make_token(const bank::SecurityConfig& cfg, const std::string
     return ss.str();
 }
 
+static std::string strip_dotdot(std::string s)
+{
+    size_t pos = 0;
+    while ((pos = s.find("../", pos)) != std::string::npos) s.erase(pos, 3);
+    return s;
+}
+
 int main(int argc, char** argv)
 {
-    bank::Database db;
     bank::SecurityConfig cfg = bank::make_profile(parse_profile(argc, argv));
+    bank::Database db(cfg);
     bank::BankService service(db, cfg);
 
     crow::SimpleApp app;
@@ -79,7 +88,7 @@ int main(int argc, char** argv)
         return crow::response(200, "ok");
     });
 
-    CROW_ROUTE(app, "/register").methods("POST"_methods)
+    CROW_ROUTE(app, "/register").methods("POST"_method)
     ([&](const crow::request& req)
     {
     auto body = crow::json::load(req.body);
@@ -127,7 +136,7 @@ int main(int argc, char** argv)
         std::string account = user;
         auto body = crow::json::load(req.body);
         //IDOR: caller supplied account trusted instead of session owner
-        if (body && cfg.idow_enabled)
+        if (body && cfg.idor_enabled)
         {
             std::string other = json_str(body, "account");
             if (!other.empty()) account = other;
@@ -162,13 +171,13 @@ int main(int argc, char** argv)
     auto body = crow::json::load(req.body);
     if (!body) return crow::response(400, "invalid json");
 
-    auto r = service.transfer(user, json_str(body, "target"), json_num(body, "amount"));
+    auto r = service.withdraw(user, json_num(body, "amount"));
     return crow::response(r.ok ? 200 : 400, r.message);
     });
 
     CROW_ROUTE(app, "/transfer").methods("POST"_method)
     ([&](const crow::request& req)
-{
+    {
     std::string user = session_user(req);
     if (user.empty()) return crow::response(401, "unauthorized");
 
@@ -190,6 +199,23 @@ int main(int argc, char** argv)
             std::ostringstream os;
             db.dump_usrs(os);
             return crow::response(200, os.str());
+        });
+    }
+
+    if (cfg.path_traversal)
+    {
+        CROW_ROUTE(app, "/statements/<path>")
+        ([&cfg](const std::string& name)
+        {
+            const std::string& rel = cfg.profile == bank::VulnProfile::Easy ? name : strip_dotdot(name);
+            std::ifstream f("statements/" + rel, std::ios::binary);
+            if (!f)
+            {
+                return crow::response(404);
+            }
+            std::ostringstream ss;
+            ss << f.rdbuf();
+            return crow::response(200, ss.str());
         });
     }
 
